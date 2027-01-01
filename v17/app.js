@@ -1,75 +1,67 @@
 (() => {
-const C = window.V17, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, end = new Date(C.closesAt).getTime(), closed = () => Date.now() > end;
-/* countdown: a real date from config.js */
-const count = $("#count");
-function tick() {
-  if (closed()) { count.textContent = "تسجيل هالمجموعة سكّر. سجّل لقائمة المجموعة الجاية."; return; }
-  let s = Math.floor((end - Date.now()) / 1000); const p = [[86400, "يوم"], [3600, "ساعة"], [60, "دقيقة"], [1, "ثانية"]].map(([n, l]) => { const v = Math.floor(s / n); s %= n; return [v, l]; });
-  count.innerHTML = "<span>التسجيل بيسكّر بعد</span>" + p.map(([v, l]) => `<span><b>${String(v).padStart(2, "0")}</b><span>${l}</span></span>`).join("");
-  setTimeout(tick, 1000);
-}
-tick();
-/* films */
-if (calm) $$("video[autoplay]").forEach(v => { v.pause(); v.removeAttribute("autoplay"); });
-new IntersectionObserver(es => es.forEach(e => { if (calm) return; e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause(); }), { threshold: .25 }).observe($("[data-lazy]"));
-/* compare */
-const cmp = $("#cmp"), rg = $("input", cmp); rg.addEventListener("input", () => cmp.style.setProperty("--x", rg.value + "%"));
-/* sessions */
-const SS = [["السكتش والاتجاهات", "sketch", "من كلام العميل لبريف واضح، ومنه لثلاث اتجاهات بإيدك.", "بتطلع بـ: بريف وثلاث سكتشات"], ["النمذجة والسكربتات", "wire", "مشهد مرتّب وأبعاد صح، وسكربتات صغيرة بتعمل عنك الشغل المكرر.", "بتطلع بـ: موديل نظيف جاهز للخامات"], ["الخامة والضو والكاميرا", "macro", "خشب إله ملمس، ضو إله سبب، وكاميرا بتعرف وين توقف.", "بتطلع بـ: مشهد مضوّي وكوادر مختارة"], ["الرندر والفيديو", "lights", "صورة نهائية وتعديلها، ومنها فيديو 15 ثانية لمشروعك.", "بتطلع بـ: صور نهائية وريل"], ["الاستوديو والعميل", "w08_01", "معرض أعمال، موقع باسمك، تسعير، وخطة 30 يوم.", "بتطلع بـ: عرض سعر بتبعته وإنت واثق"]];
-const tabs = $("#tabs"), pane = $("#pane"); tabs.innerHTML = SS.map((s, i) => `<button type="button" role="tab" id="t${i}" aria-controls="pane" aria-selected="${!i}" tabindex="${i ? -1 : 0}"><b>${i + 1}</b><span>${s[0]}</span></button>`).join("");
-function show(i, f) { $$("button", tabs).forEach((b, k) => { b.setAttribute("aria-selected", k === i); b.tabIndex = k === i ? 0 : -1; if (f && k === i) b.focus(); }); const s = SS[i]; pane.setAttribute("aria-labelledby", "t" + i); $("img", pane).src = `m/${s[1]}.webp`; $("div", pane).innerHTML = `<h3>${s[0]}</h3><p>${s[2]}</p><strong>${s[3]}</strong>`; }
-tabs.addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(+b.id.slice(1)); });
-tabs.addEventListener("keydown", e => { const k = { ArrowDown: 1, ArrowLeft: 1, ArrowUp: -1, ArrowRight: -1 }[e.key]; if (!k) return; e.preventDefault(); show((+document.activeElement.id.slice(1) + k + 5) % 5, 1); });
-show(0);
-/* survey */
-const form = $("#form"), steps = $$(".st"), N = steps.length, KEY = "v17-draft", room = $("#room"), err = $("#err"), next = $("#next"), back = $("#back");
-$$(".chips").forEach(c => { const n = c.dataset.n, m = "m" in c.dataset; c.innerHTML = c.textContent.split("|").map(v => `<label><input type="${m ? "checkbox" : "radio"}" name="${n}" value="${v}"><span dir="auto">${v}</span></label>`).join(""); });
-const CCS = [["فلسطين", "970"], ["الأردن", "962"], ["السعودية", "966"], ["الإمارات", "971"], ["الكويت", "965"], ["قطر", "974"], ["البحرين", "973"], ["عُمان", "968"], ["العراق", "964"], ["سوريا", "963"], ["لبنان", "961"], ["مصر", "20"], ["ليبيا", "218"], ["تونس", "216"], ["الجزائر", "213"], ["المغرب", "212"], ["السودان", "249"], ["اليمن", "967"], ["تركيا", "90"], ["ألمانيا", "49"], ["أمريكا أو كندا", "1"], ["بلد ثاني", ""]];
-form.cc.innerHTML = CCS.map(([a, b]) => `<option value="${a}|${b}">${a}${b ? " +" + b : ""}</option>`).join("");
-const STAGE = ["ورقة فاضية. جاوب، وبتنبني.", "أول خطوط الشبكة طلعت.", "الحيطان واقفة.", "الموديل اكتمل.", "الخامات عم تنزل.", "الخشب والحجر بمكانهم.", "الضو وصل.", "باقي لمسة.", "الغرفة جاهزة."];
-let cur = 0, stop = 0;
-const val = n => { const f = form.elements[n]; if (!f) return ""; if (f instanceof RadioNodeList || f.type === "checkbox" || f.type === "radio") return $$(`[name="${n}"]:checked`, form).map(x => x.value).join("، "); return f.value.trim(); };
-const digits = s => s.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^\d+]/g, "");
-function phone() { const cc = form.cc.value.split("|")[1]; let p = digits(form.phone.value); if (p.startsWith("+")) return p.slice(1); if (p.startsWith("00")) return p.slice(2); if (cc && p.startsWith(cc) && p.length > cc.length + 7) return p; return cc + p.replace(/^0+/, ""); }
-/* the room is a scrubbed film: every answer plays the next eighth */
-function build(k) { $("#stage").textContent = STAGE[k]; const t = Math.min(7.95, k * 1); stop = t; if (calm || t <= room.currentTime) { room.pause(); try { room.currentTime = t; } catch (e) {} return; } room.playbackRate = 1; room.play().catch(() => { room.currentTime = t; }); }
-room.addEventListener("timeupdate", () => { if (room.currentTime >= stop) room.pause(); });
-function go(i, focus = true) { cur = i; steps.forEach((s, k) => s.classList.toggle("on", k === i)); const b = $("#bar"); b.style.setProperty("--p", i / N); b.setAttribute("aria-valuenow", i); back.hidden = !i; next.textContent = i === N - 1 ? "خلّص الغرفة" : "كمّل"; err.textContent = ""; build(i); if (focus) { const f = $("input,select", steps[i]); f && f.focus({ preventScroll: true }); const y = form.getBoundingClientRect().top; if (Math.abs(y) > 60) form.scrollIntoView({ behavior: calm ? "auto" : "smooth" }); } }
-const RULE = [() => val("name").length >= 3 || ["اكتب اسمك الكامل.", "name"], () => val("age") || ["اختار عمرك."], () => !val("role") ? ["اختار وضعك."] : (val("role") === "طالب جامعة" && val("org").length < 3 ? ["اكتب جامعتك وتخصصك.", "org"] : 1), () => val("tools") || ["اختار أداة وحدة على الأقل."], () => val("level") || ["اختار الأقرب إلك."], () => val("goal") || val("expect") || ["اختار إشي واحد على الأقل."], () => !val("pay") ? ["اختار طريقة الدفع الأقرب إلك."] : (val("when") || ["اختار إيمتى جاهز."]), () => { const p = phone(); if (p.length < 10 || p.length > 15) return ["الرقم ناقص. تأكد منه ومن البلد.", "phone"]; if (val("email") && !/^\S+@\S+\.\S+$/.test(val("email"))) return ["الإيميل مش مكتوب صح.", "email"]; return form.consent.checked || ["لازم توافق عشان نقدر نحكي معك.", "consent"]; }];
-function check() { $$("[aria-invalid]", form).forEach(x => x.removeAttribute("aria-invalid")); const r = RULE[cur](); if (Array.isArray(r)) { err.textContent = r[0]; const f = r[1] && form.elements[r[1]]; if (f) { f.setAttribute("aria-invalid", "true"); f.focus(); } return false; } err.textContent = ""; return true; }
-function save() { const o = {}; new FormData(form).forEach((v, k) => { if (k !== "website") (o[k] = o[k] || []).push(v); }); try { sessionStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
-function load() { try { const o = JSON.parse(sessionStorage.getItem(KEY) || "{}"); Object.entries(o).forEach(([k, a]) => { const f = $$(`[name="${k}"]`, form); f.forEach(x => /checkbox|radio/.test(x.type) ? (x.checked = a.includes(x.value)) : (x.value = a[0])); }); } catch (e) {} side(); }
-function side() { const r = val("role"), F = $("#orgF"); F.hidden = !r || r === "غير هيك"; $("#orgL").textContent = { "طالب جامعة": "الجامعة والتخصص", "خريج جديد": "شو تخصصك؟", "مصمم حر": "شو نوع شغلك؟" }[r] || "وين بتشتغل، وشو وظيفتك؟"; $("#lvT").hidden = val("level") !== "ما فتحته قبل"; }
-form.addEventListener("change", e => { side(); save(); if (e.target.type === "radio" && ["age"].includes(e.target.name)) setTimeout(() => cur === 1 && next.click(), 260); });
-form.addEventListener("input", save);
-form.addEventListener("submit", e => { e.preventDefault(); next.click(); });
-form.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT" && !next.hidden) { e.preventDefault(); next.click(); } });
-back.onclick = () => go(cur - 1); next.onclick = () => { if (!check()) return; cur < N - 1 ? go(cur + 1) : send(); };
-function data() { const stu = val("role") === "طالب جامعة", late = closed(); return { form: "v17", website: form.website.value, name: val("name"), age: val("age"), role: val("role"), org: val("org"), tools: val("tools"), level: val("level"), goal: val("goal"), expect: val("expect"), pay: val("pay"), when: val("when"), country: form.cc.value.split("|")[0], city: val("city"), whatsapp: "+" + phone(), email: val("email"), price: (stu ? C.studentPrice : C.price) + " شيقل", program: "المصمم الذكي V.17", intent: val("when") === "لسا بفكّر" ? "thinking" : "ready", list: late ? "قائمة المجموعة الجاية" : "مجموعة V.17", source: new URLSearchParams(location.search).get("s") || "مباشر", consent: form.consent.checked }; }
-function message(d) { return [`مرحبا O.G Academy، سجّلت بـ${d.list === "مجموعة V.17" ? "دورة المصمم الذكي V.17" : "قائمة المجموعة الجاية من المصمم الذكي"}.`, "", `الاسم: ${d.name}`, `العمر: ${d.age}`, `الوضع: ${d.role}${d.org ? "، " + d.org : ""}`, `البلد: ${d.country}${d.city ? "، " + d.city : ""}`, `بستعمل: ${d.tools}`, `3ds Max: ${d.level}`, `بدي: ${[d.goal, d.expect].filter(Boolean).join("، ")}`, `الدفع: ${d.pay}، ${d.when}`, `السعر: ${d.price}${d.role === "طالب جامعة" ? " (رح أبعت إثبات الطالب)" : ""}`, "", d.level === "ما فتحته قبل" ? "بدي أتأكد إذا المجموعة مناسبة إلي قبل الدفع." : "شو الخطوة الجاية عشان أثبّت مقعدي؟"].join("\n"); }
-let busy = false;
-async function send() {
-  if (busy) return; busy = true; next.disabled = true; next.textContent = "عم نحفظ";
-  const d = data(), m = message(d); d.note = `العمر ${d.age} | الأدوات: ${d.tools} | الماكس: ${d.level} | الهدف: ${[d.goal, d.expect].filter(Boolean).join("، ")} | الدفع: ${d.pay}، ${d.when} | ${d.list} | المصدر: ${d.source}`;
-  let ok = false; const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
-  try { const r = await fetch(C.endpoint, { method: "POST", body: JSON.stringify(d), signal: ac.signal }); ok = (await r.json()).ok === true; } catch (e) {} clearTimeout(to);
-  build(8); $("#bar").style.setProperty("--p", 1); $("#bar").setAttribute("aria-valuenow", 8);
-  steps.forEach(s => s.classList.remove("on")); $("#nav").hidden = true; $("#done").hidden = false;
-  $("#dt").textContent = `غرفتك جاهزة يا ${d.name.split(/\s+/)[0]}.`;
-  $("#dp").textContent = ok ? "وصلت معلوماتك. ضل خطوة: ابعت هالرسالة، وبنكمّل الدفع عالواتساب." : "ما قدرنا نحفظ معلوماتك تلقائياً. ابعت الرسالة عالواتساب وهي كافية، فيها كل إشي.";
-  $("#msg").textContent = m; $("#wa").href = `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(m)}`; $("#dt").focus({ preventScroll: true }); form.scrollIntoView({ behavior: "auto" });
-  $("#copy").onclick = async e => { try { await navigator.clipboard.writeText(m); e.target.textContent = "انتسخت"; } catch (x) { const r = document.createRange(); r.selectNodeContents($("#msg")); getSelection().removeAllRanges(); getSelection().addRange(r); e.target.textContent = "محددة، انسخها"; } };
-  if (ok) try { sessionStorage.removeItem(KEY); } catch (e) {}
-}
-load(); go(0, false);
-new IntersectionObserver(es => document.body.classList.toggle("in-join", es[0].isIntersecting), { threshold: .35 }).observe($("#join"));
-/* chat */
-const chat = $("#chat"), cb = $("#cb"), log = $("#log"), wa = q => `https://wa.me/${C.whatsapp}?text=${encodeURIComponent("مرحبا، عندي سؤال عن دورة المصمم الذكي V.17: " + q)}`;
-const say = (t, w, link) => { const p = document.createElement("p"); p.className = w; p.textContent = t; if (link) { p.append(document.createElement("br")); const a = document.createElement("a"); a.href = link[1]; a.textContent = link[0]; if (/^http/.test(link[1])) { a.target = "_blank"; a.rel = "noopener"; } else a.onclick = () => open_(false); p.append(a); } log.append(p); log.scrollTop = log.scrollHeight; };
-function open_(v) { chat.hidden = !v; cb.setAttribute("aria-expanded", v); if (v) { if (!log.children.length) { say("أهلا! أنا مساعد آلي، بعرف كل إشي منشور عن الدورة. شو بدك تعرف؟", "b"); sug(BOT.start); } $("#ci").focus(); } }
-const sug = a => { $("#sug").innerHTML = ""; a.forEach(t => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => ask(t); $("#sug").append(b); }); };
-function ask(q) { say(q, "u"); const r = BOT.reply(q, { closed: closed(), C }); setTimeout(() => { say(r.t, "b", r.wa ? ["اسأل الأكاديمية عالواتساب", wa(q)] : r.go ? ["ابدأ التسجيل", "#join"] : null); sug(r.s || BOT.start); }, calm ? 0 : 350); }
-cb.onclick = () => open_(chat.hidden); $("#cx").onclick = () => { open_(false); cb.focus(); }; addEventListener("keydown", e => { if (e.key === "Escape" && !chat.hidden) { open_(false); cb.focus(); } });
-$("#cf").onsubmit = e => { e.preventDefault(); const i = $("#ci"), q = i.value.trim(); if (!q) return; i.value = ""; ask(q); };
+const C = window.V17, G = window.DOT, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], calm = G.calm, end = +new Date(C.closesAt), closed = () => Date.now() > end, form = $("#form"), E = form.elements, story = $("#story"), dock = $("#dock"), root = document.documentElement, caps = $$(".cap:not(#ask)"), ask = $("#ask"), val = n => new FormData(form).getAll(n).map(x => String(x).trim()).filter(Boolean).join("، ");
+/* المشهد حسب النزول */
+let at = 0, cur = 0; const step = () => (story.offsetHeight - innerHeight) / 7;
+function upd() { if (at) return; const i = Math.min(7, Math.max(0, Math.round((scrollY - story.offsetTop) / step()))); if (i === cur) return; cur = i; caps.forEach((c, k) => c.classList.toggle("on", k === i)); G.at(i); room(); $("#lab").classList.toggle("on", i === 2); $("#por").classList.toggle("on", i === 4); }
+/* الكلام بيطلع كلمة كلمة */
+const say = (h, t) => { if (h.textContent === t && h.children.length) return; h.replaceChildren(...t.split(" ").flatMap((w, n) => { const i = document.createElement("i"); i.textContent = w; i.style.setProperty("--n", n); return n ? [" ", i] : [i]; })); }; $$(".cap h1,.cap h2").forEach(h => say(h, h.textContent));
+$("#see").onclick = () => { const d = $("#vd"), v = d.querySelector("video"); d.showModal(); v.playbackRate = 1; v.play().catch(() => {}); d.onclose = () => v.pause(); };
+addEventListener("scroll", upd, { passive: true });
+$("#go").onclick = () => scrollTo({ top: story.offsetTop + step() * 1.05, behavior: calm ? "auto" : "smooth" });
+new IntersectionObserver(([e]) => G.play(e.isIntersecting)).observe($("#pin"));
+/* الدائرة بتاخد المساحة الفاضية فوق الكلام */
+let kb = 0; function room() { const d = dock.offsetHeight + kb; $("#lab").style.width = G.span ? G.span() + "px" : ""; root.style.setProperty("--dk", d + "px"); const h = d + (at ? ask : caps[cur]).offsetHeight; G.space(h); root.classList.toggle("tight", innerHeight - h < 230); if (G.half) { $("#por").style.cssText = `top:${G.mid()}px;height:${G.half() * 1.96}px`; } $("#lab").style.top = (G.mid ? G.mid() : innerHeight / 3) + (G.span ? G.span() * .09 : 60) + "px"; }
+new ResizeObserver(room).observe(dock); addEventListener("resize", () => { room(); upd(); }); document.fonts.ready.then(room);
+/* عالآيفون الكيبورد بيغطي التحت، فبنرفع التسجيل فوقه */
+if (window.visualViewport) { const vv = visualViewport, f = () => { const k = Math.max(0, innerHeight - vv.height - vv.offsetTop); kb = k > 80 && vv.scale < 1.05 ? k : 0; dock.style.transform = kb ? `translateY(${-kb}px)` : ""; root.classList.toggle("kb", !!kb); room(); }; vv.addEventListener("resize", f); vv.addEventListener("scroll", f); }
+/* الاسم بيعبّي الدائرة */
+const first = () => E.name.value.trim().split(/\s+/)[0] || ""; E.name.addEventListener("input", named);
+function named() { const w = first(); G.name(w); say($("#h0"), w ? `${w}، هون بتبلّش.` : "اكتب اسمك، وشوفه بيصير."); say($("#h7"), w ? `${w}، ضلّ قرارك.` : "ضلّ قرارك."); room(); }
+/* 15 دقيقة، ما بترجع من الأول لو حدّث الصفحة. الخصم نفسه لغاية closesAt */
+const HOLD = 9e5; let t0 = 0; try { t0 = +localStorage.getItem("v17-hold") || 0; } catch (e) {} if (!t0 || t0 > Date.now()) { t0 = Date.now(); try { localStorage.setItem("v17-hold", t0); } catch (e) {} } const held = () => Date.now() - t0 < HOLD;
+const LAST = 8, stud = () => val("role") === "طالب جامعة", price = () => stud() ? C.studentPrice : C.price, tl = $("#tl");
+function tick() { if (closed()) { document.body.classList.add("over"); tl.textContent = "المجموعة سكّرت. سجّل للجاية."; return; } const s = Math.max(0, Math.ceil((t0 + HOLD - Date.now()) / 1000)), b = document.createElement("b"); if (at === LAST) b.textContent = price() + " شيقل"; else if (s) { b.className = "ltr"; b.textContent = String(s / 60 | 0).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); } const a = at === LAST ? " بعد الخصم" : s ? " لتثبّت خصم " : "الخصم لسا متاح لغاية 8/1"; if (at < LAST && s) { const d = document.createElement("bdi"); d.dir = "ltr"; d.textContent = "30$"; tl.replaceChildren(b, a, d); } else tl.replaceChildren(b, a); }
+/* التسجيل: كل سؤال مشهد، والنقط بتشكّل آخر جواب */
+const ICON = { "طالب جامعة": "cap", "خريج جديد": "paper", "موظف بمكتب أو شركة": "office", "مصمم حر": "laptop", "عندي مكتبي": "key", "غير هيك": "ball", "تصاميم أقوى": "sun", "شغل أسرع": "bolt", "معرض أعمال": "frames", "عملاء وتسعير": "tag", "مشروع للجامعة": "cap", "فيديوهات لمشاريعي": "film", "أفهم الذكاء الاصطناعي صح": "spark", "تحويل بنكي": "bank", "محفظة إلكترونية": "phone", "كاش": "cash", "تحويل من برا فلسطين": "globe", "اليوم": "check", "هالأسبوع": "week", "لسا بفكّر": "think" }, NONE = "ولا إشي منهم"; let pick = "";
+const word = t => ["word", t], icon = v => v && [ICON[v]];
+const SHAPE = [() => word(first()), () => { const v = val("age"); return v && word(v === "35 وفوق" ? "+35" : v.replace(/ - /, "-")); }, () => icon(val("role")), () => { const t = $$("[name=tools]:checked"); return t.length && ["orbit", t[0].value === NONE ? 0 : t.length]; }, () => { const g = $$("[name=goal]:checked").map(x => x.value); return icon(g.includes(pick) ? pick : g[g.length - 1]); }, () => val("pay") === "بدي أسأل أول" ? word("؟") : icon(val("pay")), () => icon(val("when")), () => { const c = E.cc.value.split("|")[0]; return c === "بلد ثاني" ? ["globe"] : word(c); }, () => word(first())];
+/* قبل ما يجاوب بيضل شكل الجواب اللي قبله */
+const paint = n => { for (let k = n; k >= 0; k--) { const s = SHAPE[k](); if (s) return G.ask(...s); } };
+const ASK = [null, () => [`أهلا ${first()}. كم عمرك؟`, "أغلبها كبسة وحدة، وكل جواب بيغيّر الشكل."], () => ["شو وضعك هالفترة؟", "الطالب سعره 1250 شيقل بعد الخصم."], () => ["شو بتستعمل اليوم؟", "اختار كل اللي عندك. كل أداة بتلف حواليك."], () => ["شو بدك تطلع فيه؟", "اختار كل اللي بيهمك."], () => ["كيف أريحلك تدفع؟", "ما في دفع هون. التفاصيل بتوصلك عالواتساب."], () => ["وإيمتى جاهز؟", closed() ? "بنحكي معك أول ما تفتح المجموعة الجاية." : "التسجيل بيسكّر الجمعة 8/1، الساعة 11:59 مساءً."], () => ["وين نحكي معك؟", "عالواتساب، وبس عشان الدورة."], () => [`${first()}، ضلّت كبسة.`, closed() ? "بنسجّلك لأول مجموعة جاية." : stud() ? "سعر الطالب، وبتبعت إثبات طالب عالواتساب. ما في دفع هلأ." : "ما في دفع هلأ. طريقة الدفع بتوصلك عالواتساب."]];
+let byKey = false; addEventListener("pointerdown", () => byKey = false, true); addEventListener("keydown", () => byKey = true, true);
+const panel = () => $(`.st[data-s="${at}"]`);
+function org() { const r = val("role"), on = r && r !== "غير هيك"; $("#orgF").hidden = !on; E.org.placeholder = { "طالب جامعة": "جامعتك وتخصصك", "خريج جديد": "شو تخصصك؟ (اختياري)", "مصمم حر": "نوع شغلك؟ (اختياري)" }[r] || "وين بتشتغل؟ (اختياري)"; E.org.setAttribute("aria-label", E.org.placeholder); }
+function show(n) { const was = at; at = n; $$(".st").forEach((x, k) => { x.hidden = k !== n; x.classList.toggle("in", k === n); x.classList.remove("rev"); }); $("#back").hidden = !n; $("#err").textContent = ""; const b = $("#bar"); b.style.transform = `scaleX(${n / LAST})`; b.setAttribute("aria-valuenow", n); tick(); document.body.classList.toggle("ask", !!n);
+ if (!n) { ask.classList.remove("on"); G.ask(); cur = -1; upd(); return; }
+ if (!was) { scrollTo(0, 0); caps.forEach(c => c.classList.remove("on")); $("#lab").classList.remove("on"); $("#por").classList.remove("on"); }
+ const [h, p] = ASK[n](); ask.classList.remove("on"); say($("#qh"), h); $("#qp").textContent = p; void ask.offsetWidth; ask.classList.add("on"); org(); if (panel().querySelector(":checked") && !(n === 2 && !$("#orgF").hidden)) panel().classList.add("rev"); paint(n); room(); if (byKey || n === 0) { const f = panel().querySelector("input,select"); f && f.focus({ preventScroll: true }); } }
+$("#back").onclick = () => show(at - 1);
+/* الاختيار الواحد بينقله لحاله، والكيبورد بيستنى Enter */
+let hop = 0; form.addEventListener("change", e => { const t = e.target, n = t.name; if (n === "tools" && t.checked) $$("[name=tools]").forEach(x => { if (x !== t && (t.value === NONE || x.value === NONE)) x.checked = false; }); if (n === "goal") pick = t.value; if (n === "role") org(); if (n === "cc" || t.type === "radio" || n === "tools" || n === "goal") paint(at); keep();
+ if (t.type === "radio") { clearTimeout(hop); const more = n === "role" && !$("#orgF").hidden; if (more) { panel().classList.remove("rev"); room(); return; } if (byKey) return panel().classList.add("rev"); const s = at; hop = setTimeout(() => at === s && show(at + 1), 650); } });
+form.addEventListener("input", e => { $("#err").textContent = ""; e.target.removeAttribute("aria-invalid"); keep(); });
+/* لو حدّث الصفحة ما بيضيع إشي */
+const KEEP = "v17-form"; function keep() { const o = {}; new FormData(form).forEach((v, k) => { if (k !== "website" && k !== "consent") (o[k] = o[k] || []).push(v); }); try { sessionStorage.setItem(KEEP, JSON.stringify(o)); } catch (e) {} }
+function back() { try { Object.entries(JSON.parse(sessionStorage.getItem(KEEP) || "{}")).forEach(([k, a]) => $$(`[name="${k}"]`).forEach(x => /radio|checkbox/.test(x.type) ? x.checked = a.includes(x.value) : x.value = a[0])); } catch (e) {} }
+tick(); setInterval(tick, 1000);
+const CCS = [["فلسطين", "970"], ["الأردن", "962"], ["السعودية", "966"], ["الإمارات", "971"], ["الكويت", "965"], ["قطر", "974"], ["البحرين", "973"], ["عُمان", "968"], ["العراق", "964"], ["سوريا", "963"], ["لبنان", "961"], ["مصر", "20"], ["ليبيا", "218"], ["تونس", "216"], ["الجزائر", "213"], ["المغرب", "212"], ["السودان", "249"], ["اليمن", "967"], ["تركيا", "90"], ["ألمانيا", "49"], ["أمريكا أو كندا", "1"], ["بلد ثاني", ""]]; E.cc.innerHTML = CCS.map(([a, b]) => `<option value="${a}|${b}">${a}</option>`).join("");
+const digits = s => s.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^\d+]/g, ""); function phone() { const cc = E.cc.value.split("|")[1]; let p = digits(E.phone.value); if (p.startsWith("+")) return p.slice(1); if (p.startsWith("00")) return p.slice(2); if (cc && p.startsWith(cc) && p.length > cc.length + 7) return p; return cc + p.replace(/^0+/, ""); }
+const phoneOk = () => digits(E.phone.value).length >= 7 && phone().length >= 10 && phone().length <= 15; 
+const bad = (t, el) => { $("#err").textContent = t; el.setAttribute("aria-invalid", "true"); el.focus(); };
+let busy = false; form.onsubmit = async e => { e.preventDefault(); if (busy) return; const name = E.name.value.trim();
+ if (at === 0) { if (name.length < 3) return bad("اكتب اسمك الكامل.", E.name); E.name.blur(); return show(1); }
+ const one = (n, t) => val(n) ? show(at + 1) : ($("#err").textContent = t);
+ if (at === 1) return one("age", "اختار عمرك."); if (at === 2) { if (stud() && val("org").length < 3) return bad("اكتب جامعتك وتخصصك.", E.org); E.org.blur(); return one("role", "اختار وضعك."); }
+ if (at === 3) return one("tools", "اختار أداة وحدة على الأقل."); if (at === 4) { E.expect.blur(); return val("goal") || val("expect") ? show(5) : ($("#err").textContent = "اختار إشي واحد على الأقل."); }
+ if (at === 5) return one("pay", "اختار الأقرب إلك."); if (at === 6) return one("when", "اختار إيمتى جاهز.");
+ if (at === 7) { if (!phoneOk()) return bad("الرقم ناقص. تأكد منه ومن البلد.", E.phone); if (val("email") && !/^\S+@\S+\.\S+$/.test(val("email"))) return bad("الإيميل مش مكتوب صح.", E.email); document.activeElement.blur(); return show(LAST); }
+ if (!E.consent.checked) return bad("لازم توافق عشان نقدر نحكي معك.", E.consent);
+ busy = true; const b = $("#send"); b.disabled = true; b.textContent = "عم نحفظ"; const late = closed(), stu = stud(), pr = (stu ? C.studentPrice : C.price) + " شيقل", list = late ? "قائمة المجموعة الجاية" : "مجموعة V.17", hd = late ? "" : held() ? "ثبّت الخصم خلال 15 دقيقة" : "سجّل بعد الـ15 دقيقة", src = new URLSearchParams(location.search).get("s") || "مباشر";
+ const v = Object.fromEntries(["age", "role", "org", "tools", "goal", "expect", "pay", "when", "city", "email"].map(k => [k, val(k)])); if (v.role === "غير هيك") v.org = ""; const want = [v.goal, v.expect].filter(Boolean).join("، ");
+ const d = { form: "v17", website: E.website.value, name, ...v, field: "", level: "", country: E.cc.value.split("|")[0], whatsapp: "+" + phone(), price: pr, program: "المصمم الذكي V.17", intent: v.when === "لسا بفكّر" ? "thinking" : "ready", hold: hd, list, source: src, consent: true }; d.note = [`العمر ${v.age}`, `الأدوات: ${v.tools}`, `الهدف: ${want}`, `الدفع: ${v.pay}، ${v.when}`, `السعر: ${pr}`, hd, list, `المصدر: ${src}`].filter(Boolean).join(" | ");
+ const m = [`مرحبا O.G Academy، سجّلت بـ${late ? "قائمة المجموعة الجاية من المصمم الذكي" : "دورة المصمم الذكي V.17"}.`, "", `الاسم: ${name}`, `العمر: ${v.age}`, `الوضع: ${v.role}${v.org ? "، " + v.org : ""}`, `البلد: ${d.country}${v.city ? "، " + v.city : ""}`, `بستعمل: ${v.tools}`, `بدي: ${want}`, `الدفع: ${v.pay}، ${v.when}`, late ? null : `السعر: ${pr} بعد خصم بداية 2027${stu ? " (رح أبعت إثبات الطالب)" : ""}`, "", late ? "خبّروني لما تفتح المجموعة الجاية." : "شو الخطوة الجاية عشان أثبّت مقعدي؟"].filter(x => x !== null).join("\n");
+ let ok = false; const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000); try { const r = await fetch(C.endpoint, { method: "POST", body: JSON.stringify(d), signal: ac.signal }); ok = (await r.json()).ok === true; } catch (x) {} clearTimeout(to); if (ok) try { sessionStorage.removeItem(KEEP); } catch (x) {}
+ G.boom(); await new Promise(r => setTimeout(r, calm ? 0 : 550)); $("#done").hidden = false; $("main").inert = $("#dock").inert = true; document.body.style.overflow = "hidden"; $("#dt").textContent = `أهلا ${name.split(/\s+/)[0]}.`; $("#dp").textContent = (ok ? "وصلنا تسجيلك. ابعت هالرسالة عالواتساب" : "ما قدرنا نحفظ تسجيلك تلقائياً. ابعت هالرسالة عالواتساب وهي كافية") + (late ? "، وبنحكي معك أول ما تفتح." : "، وبتوصلك طريقة الدفع."); $("#pre").textContent = m; $("#wa").href = `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(m)}`; $("#dt").focus({ preventScroll: true });
+ $("#copy").onclick = async x => { try { await navigator.clipboard.writeText(m); x.target.textContent = "انتسخت"; } catch (z) { const r = document.createRange(); r.selectNodeContents($("#pre")); getSelection().removeAllRanges(); getSelection().addRange(r); x.target.textContent = "محددة، انسخها"; } }; };
+back(); named();
 })();
